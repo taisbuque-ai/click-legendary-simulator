@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Click Simulator Lendário</title>
+<style>
+body{
+  font-family: Arial;
+  text-align:center;
+  background: radial-gradient(circle,#1a1a2e,#000);
+  color:white;
+  padding-top:20px;
+}
+button{
+  padding:10px 20px;
+  margin:5px;
+  border-radius:8px;
+  border:none;
+  cursor:pointer;
+  background:#ff9800;
+  color:black;
+  transition:.2s;
+}
+button:hover{transform:scale(1.05);}
+.box{
+  display:inline-block;
+  background:rgba(255,255,255,0.08);
+  padding:10px;
+  border-radius:12px;
+  margin:5px;
+}
+.effect{
+  position:absolute;
+  color:yellow;
+  font-size:18px;
+  pointer-events:none;
+  animation:float 1s forwards;
+}
+@keyframes float{
+  from{opacity:1;transform:translateY(0);}
+  to{opacity:0;transform:translateY(-40px);}
+}
+</style>
+</head>
+<body>
+
+<h1>👑 CLICK SIMULATOR LENDÁRIO 👑</h1>
+
+<div class="box">
+  💰 Clicks: <span id="clicks">0</span><br>
+  💎 Gemas: <span id="gems">0</span><br>
+  ⚡ Poder: <span id="power">1</span><br>
+  🤖 Auto: <span id="auto">0</span>/s<br>
+  📈 Multi: x<span id="multi">1</span><br>
+  🔄 Rebirth: <span id="rebirth">0</span>
+</div>
+
+<div class="box">
+  🏆 Level: <span id="level">1</span><br>
+  ⭐ XP: <span id="xp">0</span>/<span id="xpNeed">10</span><br>
+  👑 Rank: <span id="rank">Noob</span>
+</div>
+
+<br>
+<button onclick="clickGame(event)">CLICAR 👆</button>
+
+<h2>🛒 Upgrades</h2>
+<button onclick="upgradePower()">⚡ Poder | Custo: <span id="costPower">10</span></button><br>
+<button onclick="buyAuto()">🤖 Auto | Custo: <span id="costAuto">50</span></button><br>
+<button onclick="buyMulti()">📈 Multi | Custo: <span id="costMulti">100</span></button><br>
+
+<h2>💎 Loja de Gemas</h2>
+<button onclick="convertGems()">Converter 100 clicks → 1 gema</button><br>
+<button onclick="buyGemPower()">Comprar +5 Poder (5 gemas)</button><br>
+
+<h2>🌳 Skill Tree</h2>
+<button onclick="skillPower()">Skill: +2 Poder (3 gemas)</button><br>
+<button onclick="skillAuto()">Skill: +1 Auto (4 gemas)</button><br>
+
+<h2>🔄 Rebirth</h2>
+<button onclick="doRebirth()">Fazer Rebirth (precisa 10.000 clicks)</button>
+
+<h2>🏆 Leaderboard (local)</h2>
+<div id="leaderboard"></div>
+
+<button onclick="resetGame()">Resetar Jogo</button>
+
+<script>
+let clicks=0,gems=0,power=1,auto=0,multi=1;
+let level=1,xp=0,xpNeed=10;
+let rebirth=0;
+
+let costPower=10,costAuto=50,costMulti=100;
+
+const ranks=[
+ {name:"Noob",req:0},
+ {name:"Iniciante",req:50},
+ {name:"Pro",req:200},
+ {name:"Mestre",req:500},
+ {name:"Lendário",req:1000},
+ {name:"Deus",req:3000}
+];
+
+function loadGame(){
+ let save=JSON.parse(localStorage.getItem("legendClick"));
+ if(save){
+  Object.assign(window,save);
+ }
+}
+loadGame();
+
+function saveGame(){
+ localStorage.setItem("legendClick",JSON.stringify({
+  clicks,gems,power,auto,multi,level,xp,xpNeed,rebirth,
+  costPower,costAuto,costMulti
+ }));
+}
+
+function updateRank(){
+ let r="Noob";
+ for(let rank of ranks){
+  if(level>=rank.req) r=rank.name;
+ }
+ document.getElementById("rank").innerText=r;
+}
+
+function update(){
+ document.getElementById("clicks").innerText=Math.floor(clicks);
+ document.getElementById("gems").innerText=gems;
+ document.getElementById("power").innerText=power;
+ document.getElementById("auto").innerText=auto;
+ document.getElementById("multi").innerText=multi.toFixed(1);
+ document.getElementById("level").innerText=level;
+ document.getElementById("xp").innerText=xp;
+ document.getElementById("xpNeed").innerText=xpNeed;
+ document.getElementById("rebirth").innerText=rebirth;
+ document.getElementById("costPower").innerText=costPower;
+ document.getElementById("costAuto").innerText=costAuto;
+ document.getElementById("costMulti").innerText=costMulti;
+ updateRank();
+ saveGame();
+ updateLeaderboard();
+}
+
+function addXP(){
+ xp++;
+ if(xp>=xpNeed){
+  xp=0;
+  level++;
+  xpNeed=Math.floor(xpNeed*1.5);
+  power++;
+ }
+}
+
+function clickGame(e){
+ let gain=power*multi*(1+rebirth*0.5);
+ clicks+=gain;
+ addXP();
+
+ // efeito visual
+ let span=document.createElement("span");
+ span.className="effect";
+ span.innerText="+"+Math.floor(gain);
+ span.style.left=e.clientX+"px";
+ span.style.top=e.clientY+"px";
+ document.body.appendChild(span);
+ setTimeout(()=>span.remove(),1000);
+
+ update();
+}
+
+function upgradePower(){
+ if(clicks>=costPower){
+  clicks-=costPower;
+  power++;
+  costPower=Math.floor(costPower*1.6);
+  update();
+ }
+}
+
+function buyAuto(){
+ if(clicks>=costAuto){
+  clicks-=costAuto;
+  auto++;
+  costAuto=Math.floor(costAuto*2);
+  update();
+ }
+}
+
+function buyMulti(){
+ if(clicks>=costMulti){
+  clicks-=costMulti;
+  multi+=0.5;
+  costMulti=Math.floor(costMulti*2.5);
+  update();
+}
+
+}
+
+function convertGems(){
+ if(clicks>=100){
+  clicks-=100;
+  gems++;
+  update();
+ }
+}
+
+function buyGemPower(){
+ if(gems>=5){
+  gems-=5;
+  power+=5;
+  update();
+ }
+}
+
+function skillPower(){
+ if(gems>=3){
+  gems-=3;
+  power+=2;
+  update();
+ }
+}
+
+function skillAuto(){
+ if(gems>=4){
+  gems-=4;
+  auto+=1;
+  update();
+ }
+}
+
+function doRebirth(){
+ if(clicks>=10000){
+  rebirth++;
+  clicks=0;gems=0;power=1;auto=0;multi=1;
+  level=1;xp=0;xpNeed=10;
+  alert("🔥 REBIRTH FEITO! Bônus permanente!");
+  update();
+ }
+}
+
+function updateLeaderboard(){
+ let best = localStorage.getItem("bestClicks") || 0;
+ if(clicks>best){
+  localStorage.setItem("bestClicks",Math.floor(clicks));
+ }
+ document.getElementById("leaderboard").innerText =
+  "🥇 Maior recorde: "+localStorage.getItem("bestClicks")+" clicks";
+}
+
+function resetGame(){
+ if(confirm("Resetar tudo?")){
+  localStorage.clear();
+  location.reload();
+ }
+}
+
+setInterval(()=>{
+ clicks+=auto*multi*(1+rebirth*0.5);
+ update();
+},1000);
+
+update();
+</script>
+
+</body>
+</html>
